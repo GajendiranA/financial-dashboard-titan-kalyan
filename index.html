@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financial Dashboard — Titan vs Kalyan</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Global Styles */
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 24px;
+      background-color: #f8f9fc;
+      color: #333;
+    }
+    h2 {
+      margin-bottom: 4px;
+      color: #1f77b4; /* Titan's blue */
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 18px;
+    }
+
+    /* Control Panel Styles */
+    .controls {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 10px;
+      background: #e9ecef;
+      border-radius: 10px;
+    }
+    .control {
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 220px;
+    }
+    label {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 4px;
+    }
+    select, input[type=range] {
+      padding: 6px;
+      font-size: 14px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    /* KPI Cards Styles (Executive Summary) */
+    .kpi-cards {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      padding: 12px 16px;
+      min-width: 160px;
+      border-left: 4px solid #1f77b4;
+    }
+    .kpi-title {
+        font-size: 14px;
+        color: #555;
+        margin-bottom: 4px;
+    }
+    .kpi-value {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .kpi-comparison {
+        font-size: 12px;
+        font-weight: 600;
+        color: #00aa00; /* Default comparison color */
+    }
+    .worse {
+        color: #ff4b4b; /* Red for worse */
+    }
+
+    /* Main Layout */
+    .main-content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    .section-title {
+        font-size: 1.5rem;
+        color: #1f77b4;
+        border-bottom: 2px solid #ddd;
+        padding-bottom: 5px;
+        margin-top: 10px;
+        margin-bottom: 15px;
+    }
+    .chart-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .chart-container, .scorecard-item {
+      flex: 1;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      padding: 15px;
+    }
+    .scorecard-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+    .scorecard-item {
+        flex: 1 1 300px;
+        border-left: 4px solid #1f77b4;
+        color: #333; /* Ensure text is visible */
+    }
+    .scorecard-item h4 {
+        margin-top: 0;
+        color: #1f77b4;
+    }
+    .scorecard-item strong {
+        font-weight: 600;
+    }
+    .scorecard-positive {
+        color: #00aa00;
+        font-weight: bold;
+    }
+    .scorecard-negative {
+        color: #ff4b4b;
+        font-weight: bold;
+    }
+    .recommendation-card {
+        text-align: center;
+        padding: 2rem;
+        background: linear-gradient(135deg, #1f77b4, #2ca02c);
+        border-radius: 10px;
+        color: white;
+        margin: 20px auto;
+        max-width: 800px;
+    }
+    .recommendation-card h3 {
+        color: white;
+        margin-bottom: 1rem;
+    }
+
+
+    /* Footer */
+    footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #999;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h2 id="main-header" style="text-align: center;">Titan Company Ltd - Financial Performance Dashboard</h2>
+  <div class="subtitle" style="text-align: center;">Comparative analysis of core financial metrics.</div>
+
+  <div class="controls">
+    <div class="control">
+      <label>Company</label>
+      <select id="company-select">
+        <option value="Both">Both Companies</option>
+        <option value="Titan">Titan Company Ltd</option>
+        <option value="Kalyan">Kalyan Jewellers</option>
+      </select>
+    </div>
+    <div class="control">
+      <label>Metric group</label>
+      <select id="metric-group">
+        <option value="liquidity">Liquidity Ratios</option>
+        <option value="solvency">Solvency Ratios</option>
+        <option value="profitability">Profitability Ratios</option>
+        <option value="efficiency">Efficiency Ratios</option>
+      </select>
+    </div>
+    <div class="control">
+      <label>Analysis Year</label>
+      <select id="year-select"></select>
+    </div>
+  </div>
+  
+  <div class="main-content">
+    
+    <div id="executive-summary-section">
+        <h3 class="section-title">Executive Summary — <span id="summary-year">2025</span></h3>
+        <div id="kpi-cards" class="kpi-cards">
+            </div>
+    </div>
+
+    <h3 class="section-title">Performance Scorecard</h3>
+    <div class="scorecard-container">
+        <div class="scorecard-item">
+            <h4>Titan Performance</h4>
+            <p><strong>Liquidity Strength:</strong> <span class="scorecard-positive">GOOD</span><br>
+            <strong>Solvency Position:</strong> <span class="scorecard-positive">STRONG</span><br>
+            <strong>Profitability:</strong> <span class="scorecard-positive">EXCELLENT</span><br>
+            <strong>Efficiency:</strong> <span class="scorecard-positive">GOOD</span><br>
+            <strong>Overall Rating:</strong> <span class="scorecard-positive">STRONG PERFORMER</span></p>
+        </div>
+        <div class="scorecard-item">
+            <h4>Kalyan Performance</h4>
+            <p><strong>Liquidity Strength:</strong> <span class="scorecard-negative">WEAK</span><br>
+            <strong>Solvency Position:</strong> <span class="scorecard-positive">MODERATE</span><br>
+            <strong>Profitability:</strong> <span class="scorecard-negative">WEAK</span><br>
+            <strong>Efficiency:</strong> <span class="scorecard-positive">AVERAGE</span><br>
+            <strong>Overall Rating:</strong> <span class="scorecard-negative">AVERAGE PERFORMER</span></p>
+        </div>
+        <div class="scorecard-item">
+            <h4>Key Insights</h4>
+            <ul>
+                <li>Titan dominates in profitability & efficiency</li>
+                <li>Better working capital management</li>
+                <li>Strong brand premiumization benefits</li>
+                <li>Consistent market share gains</li>
+                <li>Superior ROE drivers</li>
+                <li>Strong balance sheet position</li>
+            </ul>
+        </div>
+    </div>
+    
+    <h3 class="section-title">Trend Analysis (2017–2025 YTD <span id="trend-year">2025</span>)</h3>
+    <div class="chart-row">
+        <div id="chart-ratio1" class="chart-container" style="min-height: 400px;"></div>
+        <div id="chart-ratio2" class="chart-container" style="min-height: 400px;"></div>
+    </div>
+
+    <h3 class="section-title">DuPont Analysis - Titan (<span id="dupont-year">2025</span>)</h3>
+    <div class="scorecard-container">
+        <div id="chart-dupont" class="chart-container" style="flex: 2; min-height: 350px;"></div>
+        <div class="scorecard-item" style="flex: 1;">
+            <h4>ROE Breakdown (Key Drivers)</h4>
+            <p>
+                <strong>Net Profit Margin:</strong> <span id="dupont-npm">5.08%</span><br>
+                <strong>Asset Turnover (AT):</strong> <span id="dupont-at">1.60</span><br>
+                <strong>Equity Multiplier (EM):</strong> <span id="dupont-em">1.72</span><br>
+                <br>
+                <strong>Reported ROE:</strong> <span id="dupont-roe" class="scorecard-positive">19.84%</span>
+            </p>
+        </div>
+        <div class="scorecard-item" style="flex: 1;">
+            <h4>Competitive Advantage</h4>
+            <ul>
+                <li>Market leadership in organized jewellery</li>
+                <li>Premium brand positioning</li>
+                <li>Better operational efficiency</li>
+                <li>Stronger balance sheet</li>
+            </ul>
+        </div>
+    </div>
+    
+    <h3 class="section-title">Investment Recommendation</h3>
+    <div class="recommendation-card">
+        <h3>STRONG BUY RECOMMENDATION</h3>
+        <p style="font-size: 1.2rem; margin-bottom: 1rem;">
+        Titan demonstrates superior financial performance, strong competitive positioning, 
+        and sustainable growth prospects compared to industry peer Kalyan.
+        </p>
+    </div>
+
+  </div> <footer>Financial Performance Analysis Dashboard | Data Source: CF_ASSIGNMENT1.xlsx (Embedded)</footer>
+
+  <script>
+    // --- EMBEDDED DATA FROM CSV ---
+    const years = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+    
+    // TITAN DATA
+    const titan = {
+        'Current Ratio': [1.12, 1.74, 1.74, 1.79, 1.94, 1.70, 1.79, 1.69, 1.41],
+        'Quick Ratio': [0.48, 0.37, 0.47, 0.36, 0.64, 0.39, 0.50, 0.43, 0.27],
+        'Debt to Equity': [0.43, 0.31, 0.37, 0.34, 0.57, 0.60, 0.54, 0.53, 0.72],
+        'Interest Coverage Ratio': [0.66, 5.79, 1.80, 5.37, 1.66, 1.59, 4.29, 2.55, 2.56],
+        'Net Profit Margin': [5.83, 7.39, 7.14, 7.53, 4.22, 7.94, 8.64, 6.23, 5.08], // Already scaled to %
+        'ROE': [17.67, 22.39, 22.23, 22.23, 11.61, 23.26, 27.79, 24.52, 19.84], 
+        'Asset Turnover': [1.56, 1.67, 1.65, 1.51, 1.29, 1.35, 1.53, 1.72, 1.60],
+        'Inventory Turnover': [1.61, 1.65, 1.64, 1.60, 1.27, 1.51, 1.57, 1.61, 3.56]
+    };
+
+    // KALYAN DATA
+    const kalyan = {
+        'Current Ratio': [1.12, 1.74, 1.19, 1.22, 1.28, 1.35, 1.34, 1.34, 1.29],
+        'Quick Ratio': [0.22, 0.41, 0.26, 0.30, 0.28, 0.14, 0.27, 0.25, 0.26],
+        'Debt to Equity': [1.47, 0.66, 1.18, 1.17, 0.81, 0.75, 0.68, 0.55, 0.43],
+        'Interest Coverage Ratio': [10.94, 5.79, 1.80, 5.37, 1.66, 6.36, 1.56, 1.50, 1.20],
+        'Net Profit Margin': [1.51, 1.65, 0.60, 1.97, 1.87, 2.29, 3.19, 3.49, 3.16], // Already scaled to %
+        'ROE': [7.73, 6.61, 2.11, 7.25, 4.57, 6.56, 10.63, 13.30, 14.42],
+        'Asset Turnover': [1.38, 1.25, 1.24, 1.17, 0.91, 1.16, 1.27, 1.37, 1.61],
+        'Inventory Turnover': [1.81, 1.97, 1.59, 1.62, 1.45, 1.56, 1.74, 2.03, 5.07]
+    };
+    
+    // DuPont Drivers (Static for presentation)
+    const dupontDrivers = {
+        'Tax Burden': 0.84,
+        'Interest Burden': 0.63,
+        'EBIT Margin': 8.89,
+    };
+
+    const metricGroups = {
+      liquidity: ['Current Ratio', 'Quick Ratio'],
+      solvency: ['Debt to Equity', 'Interest Coverage Ratio'],
+      profitability: ['Net Profit Margin', 'ROE'],
+      efficiency: ['Asset Turnover', 'Inventory Turnover']
+    };
+    const allMetrics = ['Current Ratio', 'Quick Ratio', 'Debt to Equity', 'Interest Coverage Ratio', 'Net Profit Margin', 'ROE', 'Asset Turnover', 'Inventory Turnover'];
+    
+    // --- DOM ELEMENTS AND EVENT HANDLERS ---
+    const yearSelect = document.getElementById('year-select');
+    const selectGroup = document.getElementById('metric-group');
+    const kpiDiv = document.getElementById('kpi-cards');
+    const summaryYearSpan = document.getElementById('summary-year');
+    const trendYearSpan = document.getElementById('trend-year');
+    const dupontYearSpan = document.getElementById('dupont-year');
+
+    // Populate Year Dropdown
+    years.forEach((year, index) => {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        if (year === Math.max(...years)) {
+            option.selected = true; // Select the latest year by default
+        }
+        yearSelect.appendChild(option);
+    });
+
+    function getMetricValue(company, metric, year) {
+        const data = company === 'Titan' ? titan : kalyan;
+        const yearIndex = years.indexOf(year);
+        if (yearIndex === -1 || !data[metric]) return null;
+        return data[metric][yearIndex];
+    }
+    
+    function updateDashboard() {
+        const selectedYear = parseInt(yearSelect.value);
+        const selectedGroup = selectGroup.value;
+        const yearIndex = years.indexOf(selectedYear);
+        
+        // Update Titles
+        summaryYearSpan.textContent = selectedYear;
+        trendYearSpan.textContent = selectedYear;
+        dupontYearSpan.textContent = selectedYear;
+
+        // --- 1. Update Executive Summary (KPIs) ---
+        kpiDiv.innerHTML = '';
+        const coreMetrics = ['Current Ratio', 'Debt to Equity', 'Net Profit Margin', 'ROE'];
+
+        coreMetrics.forEach(metric => {
+            const t = getMetricValue('Titan', metric, selectedYear);
+            const k = getMetricValue('Kalyan', metric, selectedYear);
+            
+            let titanValue = t;
+            let kalyanValue = k;
+            let comparisonText = 'Worse vs Kalyan';
+            let comparisonClass = 'worse';
+            
+            const isPercentage = metric.includes('Margin') || metric === 'ROE';
+            const suffix = isPercentage ? '%' : '';
+
+            // Logic for comparison status
+            if (metric === 'Debt to Equity') {
+                // Lower is Better for D/E
+                if (t < k) {
+                    comparisonText = 'Better vs Kalyan';
+                    comparisonClass = '';
+                }
+            } else {
+                // Higher is Better for other metrics (Current, NPM, ROE)
+                if (t > k) {
+                    comparisonText = 'Better vs Kalyan';
+                    comparisonClass = '';
+                }
+            }
+            
+            const html = `
+                <div class="kpi-card">
+                    <div class="kpi-title">${metric}</div>
+                    <div class="kpi-value">${t !== null ? t.toFixed(2) + suffix : 'N/A'}</div>
+                    <div class="kpi-comparison ${comparisonClass}">${comparisonText}</div>
+                </div>
+            `;
+            kpiDiv.innerHTML += html;
+        });
+        
+        // --- 2. Update Trend Analysis Charts ---
+        const metrics = metricGroups[selectedGroup];
+        const rangeYears = years.slice(0, yearIndex + 1);
+
+        const plotChart = (chartId, ratioMetric, isSecondChart = false) => {
+            const titanData = titan[ratioMetric].slice(0, yearIndex + 1);
+            const kalyanData = kalyan[ratioMetric].slice(0, yearIndex + 1);
+            
+            const chartTitle = `${ratioMetric} Trend (YTD ${selectedYear})`;
+
+            const data = [
+                {
+                    x: rangeYears,
+                    y: titanData,
+                    name: 'Titan',
+                    mode: 'lines+markers',
+                    line: { color: '#1f77b4', width: 2 }
+                },
+                {
+                    x: rangeYears,
+                    y: kalyanData,
+                    name: 'Kalyan',
+                    mode: 'lines+markers',
+                    line: { color: '#ff7f0e', width: 2 }
+                }
+            ];
+
+            const layout = {
+                title: chartTitle,
+                xaxis: { title: 'Year', tickvals: rangeYears },
+                yaxis: { title: ratioMetric, fixedrange: true },
+                margin: { t: 50, b: 40, l: 50, r: 20 },
+                template: 'plotly_white',
+                height: 400
+            };
+            Plotly.newPlot(chartId, data, layout);
+        };
+
+        plotChart('chart-ratio1', metrics[0]);
+        if (metrics[1]) {
+             plotChart('chart-ratio2', metrics[1], true);
+        } else {
+            // Clear the second chart container if the metric group only has one metric (e.g., Efficiency/Solvency)
+            document.getElementById('chart-ratio2').innerHTML = '';
+        }
+
+        // --- 3. Update DuPont Breakdown (Dynamic Values) ---
+        const roe_val = getMetricValue('Titan', 'ROE', selectedYear);
+        const at_val = getMetricValue('Titan', 'Asset Turnover', selectedYear);
+        const npm_val = getMetricValue('Titan', 'Net Profit Margin', selectedYear);
+        const de_val = getMetricValue('Titan', 'Debt to Equity', selectedYear);
+        const em_val = 1 + de_val; // Equity Multiplier = 1 + D/E
+
+        // Update DuPont text values
+        document.getElementById('dupont-npm').textContent = npm_val.toFixed(2) + '%';
+        document.getElementById('dupont-at').textContent = at_val.toFixed(2);
+        document.getElementById('dupont-em').textContent = em_val.toFixed(2);
+        document.getElementById('dupont-roe').textContent = roe_val.toFixed(2) + '%';
+
+        // Update DuPont Chart
+        const dupontValues = [dupontDrivers['Tax Burden'], dupontDrivers['Interest Burden'], dupontDrivers['EBIT Margin'], at_val, em_val];
+        const dupontNames = ['Tax Burden', 'Interest Burden', 'EBIT Margin', 'Asset Turnover', 'Equity Multiplier'];
+        
+        const dupontData = [{
+            x: dupontNames,
+            y: dupontValues,
+            type: 'bar',
+            marker: { color: ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd'] }
+        }];
+
+        Plotly.newPlot('chart-dupont', dupontData, {
+            title: '5-Point DuPont Analysis Components (Proxy)',
+            xaxis: { title: 'Components' },
+            yaxis: { title: 'Value' },
+            margin: { t: 50, b: 40, l: 50, r: 20 },
+            template: 'plotly_white',
+            height: 350
+        });
+
+    }
+
+    // Attach event listeners
+    [yearSelect, selectGroup].forEach(el => el.addEventListener('change', updateDashboard));
+
+    // Initial load
+    updateDashboard();
+
+  </script>
+</body>
+</html>
